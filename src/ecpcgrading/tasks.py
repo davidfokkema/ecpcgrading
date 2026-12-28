@@ -217,34 +217,41 @@ class DecompressCodeTask(Task):
                     case ".bundle":
                         # a bundle file (new submission format)
                         # list heads (branches)
-                        process = subprocess.run(
-                            ["git", "bundle", "list-heads", path],
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,
-                        )
-                        output = process.stdout.decode()
-                        self.log(output)
-                        if process.returncode:
-                            raise TaskError(
-                                f"Process exited with exit code: {process.returncode}",
-                                details=output,
+                        try:
+                            process = subprocess.run(
+                                ["git", "bundle", "list-heads", path],
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                check=True,
+                                text=True,
                             )
-                        branch = re.match("[a-z0-9]* refs/heads/(.*)$", output)
+                        except subprocess.CalledProcessError as exc:
+                            self.log(exc.output)
+                            raise TaskError(
+                                f"Process exited with exit code: {exc.returncode}",
+                                details=exc.output,
+                            )
+
+                        # clone first branch
+                        branch = re.match("[a-z0-9]* refs/heads/(.*)$", process.stdout)
                         if branch is None:
                             raise TaskError(
-                                "No branch is found inside the bundle.", details=output
+                                "No branch is found inside the bundle.",
+                                details=process.stdout,
                             )
-                        process = subprocess.run(
-                            ["git", "clone", "-b", branch.group(1), path, code_dir],
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,
-                        )
-                        output = process.stdout.decode()
-                        self.log(output)
-                        if process.returncode:
+                        try:
+                            process = subprocess.run(
+                                ["git", "clone", "-b", branch.group(1), path, code_dir],
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                check=True,
+                                text=True,
+                            )
+                        except subprocess.CalledProcessError as exc:
+                            self.log(exc.output)
                             raise TaskError(
-                                f"Process exited with exit code: {process.returncode}",
-                                details=output,
+                                f"Process exited with exit code: {exc.returncode}",
+                                details=exc.output,
                             )
                         self.app.call_from_thread(
                             self.notify, "Cloned submitted repository"
@@ -289,22 +296,23 @@ class CreateEnvTask(Task):
         command = f"uv venv --python {python_version} --clear"
         if self.env.package_spec:
             command += f" && uv pip install {self.env.package_spec}"
-
-        process = subprocess.run(
-            command,
-            cwd=code_dir,
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            # make sure the .venv environment is used for installing packages
-            # even when another virtual environment is activated
-            env=os.environ | {"VIRTUAL_ENV": "./.venv"},
-        )
-        output = process.stdout.decode()
-        self.log(output)
-        if process.returncode:
+        try:
+            subprocess.run(
+                command,
+                cwd=code_dir,
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                # make sure the .venv environment is used for installing packages
+                # even when another virtual environment is activated
+                env=os.environ | {"VIRTUAL_ENV": "./.venv"},
+                check=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as exc:
+            self.log(exc.output)
             raise TaskError(
-                f"Process exited with exit code: {process.returncode}", details=output
+                f"Process exited with exit code: {exc.returncode}", details=exc.output
             )
         self.notify(f"Created clean environment ({python_version})")
 
@@ -340,18 +348,23 @@ class OpenCodeTask(Task):
         # start VS Code
         path_args = " ".join([f'"{p}"' for p in code_paths])
         print(f'code "{code_dir}" {path_args}')
-        process = subprocess.run(
-            f'code "{code_dir}" {path_args}',
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            # make sure the .venv environment is used even when another virtual
-            # environment is activated
-            env=env,
-        )
-        self.log(process.stdout.decode())
-        if process.returncode:
-            raise RuntimeError(f"Process exited with exit code: {process.returncode}")
+        try:
+            subprocess.run(
+                f'code "{code_dir}" {path_args}',
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                # make sure the .venv environment is used even when another virtual
+                # environment is activated
+                env=env,
+                check=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as exc:
+            self.log(exc.output)
+            raise TaskError(
+                f"Process exited with exit code: {exc.returncode}", details=exc.output
+            )
 
 
 def get_submissions_dir(config: Config, assignment: CanvasAssignment):
