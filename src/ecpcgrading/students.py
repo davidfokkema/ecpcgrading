@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import time
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import humanize
 from canvas_course_tools.datatypes import CanvasComment, CanvasSubmission
 from canvas_course_tools.datatypes import Student as CanvasStudent
 from textual import on, work
 from textual.app import App, ComposeResult
+from textual.binding import BindingType
 from textual.command import Hit, Hits, Provider
 from textual.containers import Horizontal, VerticalScroll
 from textual.reactive import reactive
@@ -25,7 +26,7 @@ CANVAS_POOL_SIZE = 8
 
 
 class CommentsScreen(ModalScreen):
-    BINDINGS = [("escape", "dismiss", "Dismiss comments")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "dismiss", "Dismiss comments")]
 
     def __init__(self, student_name: str, comments: list[CanvasComment]) -> None:
         super().__init__()
@@ -114,7 +115,7 @@ class Student(ListItem):
 
 
 class Students(ListView):
-    BINDINGS = [("c", "show_comments", "Show comments")]
+    BINDINGS: ClassVar[list[BindingType]] = [("c", "show_comments", "Show comments")]
 
     def __init__(self, assignment: Assignment) -> None:
         super().__init__()
@@ -126,11 +127,10 @@ class Students(ListView):
 
     def action_show_comments(self) -> None:
         student: Student = self.highlighted_child
-        if student.submission:
-            if student.submission.comments:
-                self.app.push_screen(
-                    CommentsScreen(student.student_name, student.submission.comments)
-                )
+        if student.submission and student.submission.comments:
+            self.app.push_screen(
+                CommentsScreen(student.student_name, student.submission.comments)
+            )
 
     def on_list_item__child_clicked(self, event: ListItem._ChildClicked) -> None:
         if self.index != (clicked_index := self._nodes.index(event.item)):
@@ -156,7 +156,9 @@ class GradeStudentCommands(Provider):
 
 
 class StudentsScreen(Screen):
-    BINDINGS = [("escape", "go_back", "Back to Assignments")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        ("escape", "go_back", "Back to Assignments")
+    ]
     COMMANDS = App.COMMANDS | {GradeStudentCommands}
 
     app: GradingTool

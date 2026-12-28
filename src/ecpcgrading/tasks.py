@@ -7,7 +7,7 @@ import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 from zipfile import ZipFile
 
 import requests
@@ -17,7 +17,7 @@ from canvas_course_tools.datatypes import Student as CanvasStudent
 from slugify import slugify
 from textual import on, work
 from textual.app import ComposeResult, log
-from textual.binding import Binding
+from textual.binding import Binding, BindingType
 from textual.containers import Center, Horizontal, Vertical
 from textual.events import Key
 from textual.screen import ModalScreen, Screen
@@ -328,7 +328,7 @@ class OpenCodeTask(Task):
             code_paths.append(p)
         code_paths.extend([p for p in code_dir.glob("src/**/*.py")])
         # filter out __init__.py
-        code_paths = [p for p in code_paths if not p.name == "__init__.py"]
+        code_paths = [p for p in code_paths if p.name != "__init__.py"]
 
         env = os.environ
         # find Python interpreter in .venv
@@ -413,7 +413,7 @@ class Tasks(ListView):
 
 
 class TasksScreen(Screen):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "go_back", "Back to Students"),
         Binding("d", "download", show=False),
         Binding("e", "extract_submission", show=False),
