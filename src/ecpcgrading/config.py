@@ -1,8 +1,4 @@
-try:
-    import tomllib
-except ModuleNotFoundError:
-    import tomli as tomllib
-
+import tomllib
 from pathlib import Path
 
 from pydantic import BaseModel
