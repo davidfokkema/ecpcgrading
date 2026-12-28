@@ -1,7 +1,6 @@
 course_alias = "ecpc26"
 assignment_group = "Experiment Control with Python Course (ECPC)"
 #groupset =
-#groupset =
 #group =
 theme = "dracula"
 tool_assisted_speedrun_env = "pyvisa"
