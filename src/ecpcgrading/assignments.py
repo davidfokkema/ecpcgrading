@@ -29,13 +29,13 @@ class Assignments(ListView):
         for assignment in self.app.assignments:
             yield Assignment(assignment)
 
-    def on_list_view_selected(self, event: "Assignments.Selected") -> None:
+    def on_list_view_selected(self, event: Assignments.Selected) -> None:
         assignment: Assignment = event.item
         self.app.push_screen(StudentsScreen(assignment))
 
 
 class AssignmentsScreen(Screen):
-    app: "GradingTool"
+    app: GradingTool
 
     def compose(self) -> ComposeResult:
         yield Header()

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import threading
 import time
 from functools import partial
 from typing import TYPE_CHECKING
@@ -15,7 +14,6 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.reactive import reactive
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Button, Footer, Header, Label, ListItem, ListView, Static
-from textual.worker import Worker, get_current_worker
 
 from ecpcgrading.tasks import TasksScreen
 
@@ -142,7 +140,7 @@ class Students(ListView):
 
 
 class GradeStudentCommands(Provider):
-    app: "GradingTool"
+    app: GradingTool
 
     async def search(self, query: str) -> Hits:
         matcher = self.matcher(query)

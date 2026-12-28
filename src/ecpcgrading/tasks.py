@@ -387,7 +387,7 @@ def remove_readonly(func, path, excinfo):
 
 
 class Tasks(ListView):
-    app: "GradingTool"
+    app: GradingTool
 
     def __init__(self, assignment: Assignment, student: Student) -> None:
         super().__init__()
