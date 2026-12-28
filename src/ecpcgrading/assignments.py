@@ -25,11 +25,14 @@ class Assignment(ListItem):
 
 
 class Assignments(ListView):
+    app: GradingTool
+
     def compose(self) -> ComposeResult:
         for assignment in self.app.assignments:
             yield Assignment(assignment)
 
     def on_list_view_selected(self, event: Assignments.Selected) -> None:
+        assert isinstance(event.item, Assignment)
         assignment: Assignment = event.item
         self.app.push_screen(StudentsScreen(assignment))
 

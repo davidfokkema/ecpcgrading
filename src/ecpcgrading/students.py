@@ -72,6 +72,9 @@ class Student(ListItem):
             self.show_submission_status()
 
     def show_comments_count(self) -> None:
+        if not self.submission:
+            return
+
         author_count = len(
             [c for c in self.submission.comments if c.author_name == self.student_name]
         )
@@ -88,6 +91,9 @@ class Student(ListItem):
         self.query_one("#comments", Label).update(text)
 
     def show_grade(self) -> None:
+        if not self.submission:
+            return
+
         match self.submission.grade:
             case "Fantastisch":
                 text = "[bold bright_white]Fantastisch ✨"
@@ -100,6 +106,9 @@ class Student(ListItem):
         self.query_one("#grade", Label).update(text)
 
     def show_submission_status(self) -> None:
+        if not self.submission:
+            return
+
         if self.submission.attempt is None:
             if self.submission.seconds_late > 0:
                 text = "[italic bold red](Not submitted)"
@@ -117,6 +126,8 @@ class Student(ListItem):
 class Students(ListView):
     BINDINGS: ClassVar[list[BindingType]] = [("c", "show_comments", "Show comments")]
 
+    app: GradingTool
+
     def __init__(self, assignment: Assignment) -> None:
         super().__init__()
         self.assignment = assignment
@@ -126,6 +137,9 @@ class Students(ListView):
             yield Student(student)
 
     def action_show_comments(self) -> None:
+        if not self.highlighted_child:
+            return
+        assert isinstance(self.highlighted_child, Student)
         student: Student = self.highlighted_child
         if student.submission and student.submission.comments:
             self.app.push_screen(
@@ -140,13 +154,13 @@ class Students(ListView):
 
 
 class GradeStudentCommands(Provider):
-    app: GradingTool
-
     async def search(self, query: str) -> Hits:
         matcher = self.matcher(query)
         for student in self.screen.query_one(Students).children:
+            assert isinstance(student, Student)
             command = f"grade {student.student_name}"
             score = matcher.match(command)
+            assert isinstance(self.screen, StudentsScreen)
             if score > 0:
                 yield Hit(
                     score,
@@ -207,6 +221,7 @@ class StudentsScreen(Screen):
 
     @on(Students.Selected)
     def select_student(self, event: Students.Selected) -> None:
+        assert isinstance(event.item, Student)
         self.show_tasks(event.item)
 
     def show_tasks(self, student: Student) -> None:

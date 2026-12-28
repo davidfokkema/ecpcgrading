@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 
 from canvas_course_tools.canvas_tasks import CanvasTasks
 from canvas_course_tools.datatypes import Assignment as CanvasAssignment
@@ -27,11 +28,13 @@ class StartupScreen(ModalScreen):
             yield LoadingIndicator()
 
     def on_mount(self) -> None:
-        self.query_one("#msg").update("Fetching assignments and students...")
+        self.query_one("#msg", Label).update("Fetching assignments and students...")
         self.get_assignments_and_students()
 
     @work(thread=True)
-    def get_assignments_and_students(self) -> list[str]:
+    def get_assignments_and_students(
+        self,
+    ) -> tuple[list[canvas.Assignment], list[canvas.Student]]:
         config: ecpcgrading.config.Config = self.app.config
         canvas_tasks, course = find_course(config.course_alias)
         assignments = canvas.get_assignments(
@@ -47,7 +50,10 @@ class StartupScreen(ModalScreen):
     @on(Worker.StateChanged)
     def return_assignments(self, event: Worker.StateChanged) -> None:
         if event.state == WorkerState.SUCCESS:
-            assignments, students = event.worker.result
+            assignments, students = cast(
+                tuple[list[canvas.Assignment], list[canvas.Student]],
+                event.worker.result,
+            )
             self.dismiss((assignments, students))
 
 

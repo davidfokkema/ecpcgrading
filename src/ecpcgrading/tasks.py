@@ -81,6 +81,7 @@ class Task(ListItem):
             self.app.pop_screen()
         elif event.state == WorkerState.ERROR:
             log(self.error_msg)
+            assert isinstance(event.worker.error, TaskError)
             self.app.pop_screen()
             self.app.push_screen(
                 TaskErrorModal(self.error_msg, exception=event.worker.error)
@@ -385,7 +386,7 @@ def get_code_dir(
     )
 
     if check_subdir and student_dir.exists():
-        dir_contents: Path = list(student_dir.iterdir())
+        dir_contents: list[Path] = list(student_dir.iterdir())
         if len(dir_contents) == 1 and dir_contents[0].is_dir():
             # student submitted a directory containing all the files, use that
             # directory as code dir
@@ -422,6 +423,7 @@ class Tasks(ListView):
 
     @on(ListView.Selected)
     def execute_task(self, selected: ListView.Selected) -> None:
+        assert isinstance(selected.item, Task)
         selected.item.execute(self.assignment, self.student)
 
 
@@ -434,6 +436,8 @@ class TasksScreen(Screen):
         ("s", "speedrun", "Speedrun"),
         ("ctrl+s", "tool_assisted_speedrun", "Tool-Assisted Speedrun"),
     ]
+
+    app: GradingTool
 
     def __init__(self, assignment: Assignment, student: Student) -> None:
         super().__init__()
@@ -463,7 +467,7 @@ class TasksScreen(Screen):
     def run_task(self, task_id) -> None:
         self.query_one(task_id, Task).execute(self.assignment, self.student)
 
-    async def run_task_wait(self, task_id) -> None:
+    async def run_task_wait(self, task_id) -> Worker:
         # WIP: Nice idea, but blocking the event queue results in behavior that
         # depends on whether it is blocked in the action, or the on_key method.
         # Sometimes the keys are queued for this screen, sometimes they are
