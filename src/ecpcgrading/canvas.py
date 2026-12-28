@@ -45,9 +45,7 @@ def get_students(
             groupset = get_groupset_by_name(groupset_name, canvas_tasks, course)
             for group in canvas_tasks.list_groups(groupset):
                 students.extend(canvas_tasks.get_students_in_group(group))
-            return sorted(
-                students, key=lambda x: unidecode(x.sortable_name)
-            )
+            return sorted(students, key=lambda x: unidecode(x.sortable_name))
         case (None, str()):
             raise RuntimeError(f"Group {group_name} specified without 'groupset'")
         case _:
