@@ -15,8 +15,8 @@ from canvas_course_tools.datatypes import Assignment as CanvasAssignment
 from canvas_course_tools.datatypes import CanvasAttachment
 from canvas_course_tools.datatypes import Student as CanvasStudent
 from slugify import slugify
-from textual import on, work
-from textual.app import ComposeResult, log
+from textual import log, on, work
+from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Center, Horizontal, Vertical
 from textual.events import Key
@@ -163,7 +163,7 @@ class DownloadTask(Task):
                     submissions_dir / f"{student_name}_{attachment.filename}"
                 )
                 file_type = submission_path.suffix
-                file_contents = requests.get(attachment.url).content
+                file_contents = requests.get(str(attachment.url)).content
                 submission_path.write_bytes(file_contents)
                 self.app.call_from_thread(
                     self.notify, f"Downloaded a single {file_type}-file"
@@ -182,7 +182,7 @@ class DownloadTask(Task):
         submission_path = submissions_dir / (student_name + "_zipped.zip")
         with ZipFile(submission_path, mode="w") as f:
             for attachment in attachments:
-                file_contents = requests.get(attachment.url).content
+                file_contents = requests.get(str(attachment.url)).content
                 f.writestr(attachment.filename, data=file_contents)
 
 
