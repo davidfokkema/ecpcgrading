@@ -12,6 +12,7 @@ from textual.app import App, ComposeResult
 from textual.binding import BindingType
 from textual.command import Hit, Hits, Provider
 from textual.containers import Horizontal, VerticalScroll
+from textual.content import Content
 from textual.reactive import reactive
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Button, Footer, Header, Label, ListItem, ListView, Static
@@ -36,8 +37,12 @@ class CommentsScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="comments"):
             for comment in self.comments:
-                content = f"[dim]On {comment.created_at.astimezone().ctime()}, [not dim bold]{comment.author_name}[/] wrote:[/]\n\n"
-                content += comment.comment
+                header = Content.from_markup(
+                    "[dim]On $date, [not dim bold]$author[/] wrote:[/]\n\n",
+                    date=comment.created_at.astimezone().ctime(),
+                    author=comment.author_name,
+                )
+                content = header + Content(comment.comment)
                 if comment.author_name == self.student_name:
                     classes = "author"
                 else:
